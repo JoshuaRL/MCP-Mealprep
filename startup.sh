@@ -39,24 +39,26 @@ case "$MCP_COMMAND_TYPE" in
   *) fail "Unknown MCP_COMMAND_TYPE; choose npx, uvx, uv or python3." ;;
 esac
 
-# One printable ASCII key (at least 16 characters); prefer file, allow env fallback.
-# Values never enter the gateway argv or launcher logs. Files remain readable by
-# trusted backends in this container; this is not a backend isolation boundary.
-[[ ! -v SUPERGATEWAY_API_KEY && ! -v SUPERGATEWAY_API_KEY_FILE ]] || fail "Use only MCP_API_KEY_FILE or MCP_API_KEY for gateway authentication."
+# One printable ASCII key (at least 16 characters).
+# Precedence: MCP_API_KEY/GATEWAY_API_KEY env > MCP_API_KEY_FILE > image default.
+# Env override lets platforms like Cosmos set a key without file mounts. Values
+# never enter the gateway argv or launcher logs.
+[[ ! -v SUPERGATEWAY_API_KEY && ! -v SUPERGATEWAY_API_KEY_FILE ]] || fail "Use only MCP_API_KEY_FILE or MCP_API_KEY/GATEWAY_API_KEY for gateway authentication."
 MCP_API_KEY_FILE=${MCP_API_KEY_FILE:-}
-if [[ -z "$MCP_API_KEY_FILE" || ! -f "$MCP_API_KEY_FILE" || ! -r "$MCP_API_KEY_FILE" ]]; then
-  # Env fallback for platforms that cannot mount secret files (e.g. Cosmos compose import).
-  _mcp_api_key="${MCP_API_KEY:-${GATEWAY_API_KEY:-}}"
-  if [[ -n "$_mcp_api_key" ]]; then
-    MCP_API_KEY_FILE="/tmp/mcp-gateway-api-key"
-    umask 077
-    printf '%s' "$_mcp_api_key" > "$MCP_API_KEY_FILE" || fail "Cannot write gateway key file."
-    unset _mcp_api_key MCP_API_KEY GATEWAY_API_KEY
-  else
-    fail "MCP_API_KEY_FILE must name a readable regular file, or set MCP_API_KEY/GATEWAY_API_KEY."
-  fi
+_mcp_api_key="${MCP_API_KEY:-${GATEWAY_API_KEY:-}}"
+if [[ -n "$_mcp_api_key" ]]; then
+  MCP_API_KEY_FILE="/tmp/mcp-gateway-api-key"
+  umask 077
+  printf '%s' "$_mcp_api_key" > "$MCP_API_KEY_FILE" || fail "Cannot write gateway key file."
+  unset _mcp_api_key MCP_API_KEY GATEWAY_API_KEY
+elif [[ -n "$MCP_API_KEY_FILE" && -f "$MCP_API_KEY_FILE" && -r "$MCP_API_KEY_FILE" ]]; then
+  unset _mcp_api_key MCP_API_KEY GATEWAY_API_KEY 2>/dev/null || true
+elif [[ -f /app/default-gateway-api-key && -r /app/default-gateway-api-key ]]; then
+  MCP_API_KEY_FILE="/app/default-gateway-api-key"
+  unset _mcp_api_key MCP_API_KEY GATEWAY_API_KEY 2>/dev/null || true
 else
-  unset MCP_API_KEY GATEWAY_API_KEY 2>/dev/null || true
+  unset _mcp_api_key MCP_API_KEY GATEWAY_API_KEY 2>/dev/null || true
+  fail "MCP_API_KEY_FILE must name a readable regular file, or set MCP_API_KEY/GATEWAY_API_KEY."
 fi
 gateway_key=$(cat -- "$MCP_API_KEY_FILE") || fail "Cannot read gateway key file."
 LC_ALL=C
