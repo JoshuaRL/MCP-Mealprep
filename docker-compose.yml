@@ -9,7 +9,6 @@ x-runtime: &runtime
   user: "1000:1000"
   cap_drop: [ALL]
   security_opt: ["no-new-privileges:true"]
-  networks: [mcp_network]
   secrets: [gateway_api_key]
   command: ["/app/startup.sh"]
 
@@ -189,7 +188,6 @@ services:
     environment:
       HOME: /tmp
     ports: ["127.0.0.1:7317:7317"]
-    networks: [mcp_network]
     secrets:
       - source: baserow_json
         target: baserow.json
@@ -223,7 +221,3 @@ secrets:
 
 volumes:
   memory_data:
-
-networks:
-  mcp_network:
-    driver: bridge

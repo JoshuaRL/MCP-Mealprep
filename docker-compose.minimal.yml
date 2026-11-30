@@ -1,0 +1,49 @@
+# Minimal pull-only test stack (Cosmos-friendly, no custom network).
+# Services: sequential-thinking, calculator, searxng.
+# Works out of the box. Change GATEWAY_API_KEY before real use.
+# Optional env: MEALPREP_IMAGE, SEARXNG_INSTANCE_URL.
+
+x-runtime: &runtime
+  image: ${MEALPREP_IMAGE:-ghcr.io/joshuarl/mcp-mealprep:main}
+  pull_policy: always
+  user: "1000:1000"
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  command: ["/app/startup.sh"]
+
+x-auth: &auth
+  GATEWAY_API_KEY: ${GATEWAY_API_KEY:-test-change-me-before-real-use}
+  MCP_API_KEY_FILE: ""
+
+services:
+  mcp-mealprep-sequential-thinking:
+    <<: *runtime
+    ports: ["127.0.0.1:8084:8084"]
+    environment:
+      <<: *auth
+      MCP_SERVER_TYPE: sequential-thinking
+      MCP_PORT: 8084
+      MCP_COMMAND_TYPE: npx
+      MCP_PACKAGE: "@modelcontextprotocol/server-sequential-thinking"
+
+  mcp-mealprep-calculator:
+    <<: *runtime
+    ports: ["127.0.0.1:8085:8085"]
+    environment:
+      <<: *auth
+      MCP_SERVER_TYPE: calculator
+      MCP_PORT: 8085
+      MCP_COMMAND_TYPE: uvx
+      MCP_PACKAGE: mcp-server-calculator
+
+  mcp-mealprep-searxng:
+    <<: *runtime
+    ports: ["127.0.0.1:8088:8088"]
+    environment:
+      <<: *auth
+      MCP_SERVER_TYPE: searxng
+      MCP_PORT: 8088
+      MCP_COMMAND_TYPE: npx
+      MCP_PACKAGE: mcp-searxng@2.10.0
+      # JSON-enabled SearXNG only - see examples/searxng/README.md.
+      SEARXNG_INSTANCE_URL: ${SEARXNG_INSTANCE_URL:-http://127.0.0.1:8888}
