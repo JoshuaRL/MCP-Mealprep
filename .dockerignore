@@ -2,4 +2,5 @@
 !Dockerfile
 !startup.sh
 !mcpo_bridge.py
+!default-gateway-api-key
 !.dockerignore

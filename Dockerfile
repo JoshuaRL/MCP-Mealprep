@@ -20,7 +20,8 @@ RUN npm install --global --no-audit --no-fund \
 
 # Do not copy Git history, environment files, logs or the review/test harness.
 COPY startup.sh /app/startup.sh
-RUN bash -n /app/startup.sh && chmod +x /app/startup.sh \
+COPY default-gateway-api-key /app/default-gateway-api-key
+RUN bash -n /app/startup.sh && chmod +x /app/startup.sh && chmod 0444 /app/default-gateway-api-key \
     && node --version && python3 --version && uv --version \
     && python3 -m pip --version && command -v supergateway
 
