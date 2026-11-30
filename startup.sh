@@ -51,7 +51,8 @@ if [[ -n "$_mcp_api_key" ]]; then
   umask 077
   printf '%s' "$_mcp_api_key" > "$MCP_API_KEY_FILE" || fail "Cannot write gateway key file."
   unset _mcp_api_key MCP_API_KEY GATEWAY_API_KEY
-elif [[ -n "$MCP_API_KEY_FILE" && -f "$MCP_API_KEY_FILE" && -r "$MCP_API_KEY_FILE" ]]; then
+elif [[ -n "$MCP_API_KEY_FILE" ]]; then
+  [[ -f "$MCP_API_KEY_FILE" && -r "$MCP_API_KEY_FILE" ]] || fail "MCP_API_KEY_FILE must name a readable regular file, or set MCP_API_KEY/GATEWAY_API_KEY."
   unset _mcp_api_key MCP_API_KEY GATEWAY_API_KEY 2>/dev/null || true
 elif [[ -f /app/default-gateway-api-key && -r /app/default-gateway-api-key ]]; then
   MCP_API_KEY_FILE="/app/default-gateway-api-key"
