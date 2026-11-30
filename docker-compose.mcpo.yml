@@ -25,7 +25,6 @@ services:
     cap_drop: [ALL]
     security_opt: ["no-new-privileges:true"]
     ports: ["127.0.0.1:8000:8000"]
-    networks: [mcp_network]
     depends_on:
       mcp-mealprep-everything:
         condition: service_healthy
