@@ -1,7 +1,9 @@
-# Minimal pull-only test stack (Cosmos-friendly, no custom network).
-# Services: sequential-thinking, calculator, searxng.
-# Works out of the box. Change GATEWAY_API_KEY before real use.
-# Optional env: MEALPREP_IMAGE, SEARXNG_INSTANCE_URL.
+# Minimal pull-only stack (env vars, no secret files).
+# Services: everything, fetch, sequential-thinking.
+# Set GATEWAY_API_KEY before real use. Optional env: MEALPREP_IMAGE.
+#
+# If your Docker setup or management UI is picky about env-var/compose features,
+# use the secondary method: docker-compose.secrets.yml + .env.example.
 
 x-runtime: &runtime
   image: ${MEALPREP_IMAGE:-ghcr.io/joshuarl/mcp-mealprep:main}
@@ -12,10 +14,31 @@ x-runtime: &runtime
   command: ["/app/startup.sh"]
 
 x-auth: &auth
-  GATEWAY_API_KEY: ${GATEWAY_API_KEY:-test-change-me-before-real-use}
+  # Leave MCP_API_KEY_FILE empty to use baked-in default, or set GATEWAY_API_KEY.
   MCP_API_KEY_FILE: ""
+  GATEWAY_API_KEY: ${GATEWAY_API_KEY:-}
 
 services:
+  mcp-mealprep-everything:
+    <<: *runtime
+    ports: ["127.0.0.1:8081:8081"]
+    environment:
+      <<: *auth
+      MCP_SERVER_TYPE: everything
+      MCP_PORT: 8081
+      MCP_COMMAND_TYPE: npx
+      MCP_PACKAGE: "@modelcontextprotocol/server-everything"
+
+  mcp-mealprep-fetch:
+    <<: *runtime
+    ports: ["127.0.0.1:8082:8082"]
+    environment:
+      <<: *auth
+      MCP_SERVER_TYPE: fetch
+      MCP_PORT: 8082
+      MCP_COMMAND_TYPE: uvx
+      MCP_PACKAGE: mcp-server-fetch
+
   mcp-mealprep-sequential-thinking:
     <<: *runtime
     ports: ["127.0.0.1:8084:8084"]
@@ -25,25 +48,3 @@ services:
       MCP_PORT: 8084
       MCP_COMMAND_TYPE: npx
       MCP_PACKAGE: "@modelcontextprotocol/server-sequential-thinking"
-
-  mcp-mealprep-calculator:
-    <<: *runtime
-    ports: ["127.0.0.1:8085:8085"]
-    environment:
-      <<: *auth
-      MCP_SERVER_TYPE: calculator
-      MCP_PORT: 8085
-      MCP_COMMAND_TYPE: uvx
-      MCP_PACKAGE: mcp-server-calculator
-
-  mcp-mealprep-searxng:
-    <<: *runtime
-    ports: ["127.0.0.1:8088:8088"]
-    environment:
-      <<: *auth
-      MCP_SERVER_TYPE: searxng
-      MCP_PORT: 8088
-      MCP_COMMAND_TYPE: npx
-      MCP_PACKAGE: mcp-searxng@2.10.0
-      # JSON-enabled SearXNG only - see examples/searxng/README.md.
-      SEARXNG_INSTANCE_URL: ${SEARXNG_INSTANCE_URL:-http://127.0.0.1:8888}

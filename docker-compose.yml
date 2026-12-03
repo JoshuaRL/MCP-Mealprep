@@ -1,19 +1,22 @@
-# Published-image stack: pulls the GHCR image produced from this repo's
-# main branch by .github/workflows/docker-publish.yml. No host build, no
-# source checkout needed to deploy. Select services explicitly — most
-# legacy provider recipes remain unvalidated.
-# Local development: override MEALPREP_IMAGE with your locally built tag.
+# Pull-and-go stack (env vars, no secret files).
+# Pulls GHCR images; no host build, no source checkout required.
+# Set GATEWAY_API_KEY before real use. Provider keys are empty by default;
+# services that need them will fail until configured — start only what you need.
+#
+# If your Docker setup or management UI is picky about env-var/compose features,
+# use the secondary method: docker-compose.secrets.yml + .env.example.
+
 x-runtime: &runtime
   image: ${MEALPREP_IMAGE:-ghcr.io/joshuarl/mcp-mealprep:main}
   pull_policy: always
   user: "1000:1000"
   cap_drop: [ALL]
   security_opt: ["no-new-privileges:true"]
-  secrets: [gateway_api_key]
   command: ["/app/startup.sh"]
 
 x-auth: &auth
-  MCP_API_KEY_FILE: /run/secrets/gateway_api_key
+  MCP_API_KEY_FILE: ""
+  GATEWAY_API_KEY: ${GATEWAY_API_KEY:-change-me-before-real-use}
 
 services:
   mcp-mealprep-everything:
@@ -24,7 +27,7 @@ services:
       MCP_SERVER_TYPE: everything
       MCP_PORT: 8081
       MCP_COMMAND_TYPE: npx
-      MCP_PACKAGE: '@modelcontextprotocol/server-everything'
+      MCP_PACKAGE: "@modelcontextprotocol/server-everything"
 
   mcp-mealprep-fetch:
     <<: *runtime
@@ -39,14 +42,13 @@ services:
   mcp-mealprep-supabase:
     <<: *runtime
     ports: ["127.0.0.1:8083:8083"]
-    secrets: [gateway_api_key, supabase_access_token]
     environment:
       <<: *auth
       MCP_SERVER_TYPE: supabase
       MCP_PORT: 8083
       MCP_COMMAND_TYPE: npx
-      MCP_PACKAGE: '@supabase/mcp-server-supabase'
-      SUPABASE_ACCESS_TOKEN_FILE: /run/secrets/supabase_access_token
+      MCP_PACKAGE: "@supabase/mcp-server-supabase"
+      SUPABASE_ACCESS_TOKEN: ${SUPABASE_ACCESS_TOKEN:-}
       MCP_ARGS: --read-only --project-ref ${SUPABASE_PROJECT_REF:-your_project_reference}
 
   mcp-mealprep-sequential-thinking:
@@ -57,7 +59,7 @@ services:
       MCP_SERVER_TYPE: sequential-thinking
       MCP_PORT: 8084
       MCP_COMMAND_TYPE: npx
-      MCP_PACKAGE: '@modelcontextprotocol/server-sequential-thinking'
+      MCP_PACKAGE: "@modelcontextprotocol/server-sequential-thinking"
 
   mcp-mealprep-calculator:
     <<: *runtime
@@ -78,7 +80,7 @@ services:
       MCP_SERVER_TYPE: memory
       MCP_PORT: 8086
       MCP_COMMAND_TYPE: npx
-      MCP_PACKAGE: '@modelcontextprotocol/server-memory'
+      MCP_PACKAGE: "@modelcontextprotocol/server-memory"
       MEMORY_FILE_PATH: /data/memory/memory.jsonl
 
   mcp-mealprep-puppeteer:
@@ -89,7 +91,7 @@ services:
       MCP_SERVER_TYPE: puppeteer
       MCP_PORT: 8087
       MCP_COMMAND_TYPE: npx
-      MCP_PACKAGE: '@modelcontextprotocol/server-puppeteer'
+      MCP_PACKAGE: "@modelcontextprotocol/server-puppeteer"
 
   mcp-mealprep-searxng:
     <<: *runtime
@@ -106,51 +108,47 @@ services:
   mcp-mealprep-slack:
     <<: *runtime
     ports: ["127.0.0.1:8089:8089"]
-    secrets: [gateway_api_key, slack_bot_token]
     environment:
       <<: *auth
       MCP_SERVER_TYPE: slack
       MCP_PORT: 8089
       MCP_COMMAND_TYPE: npx
-      MCP_PACKAGE: '@modelcontextprotocol/server-slack'
-      SLACK_BOT_TOKEN_FILE: /run/secrets/slack_bot_token
-      SLACK_TEAM_ID: ${SLACK_TEAM_ID:-your_team_id}
+      MCP_PACKAGE: "@modelcontextprotocol/server-slack"
+      SLACK_BOT_TOKEN: ${SLACK_BOT_TOKEN:-}
+      SLACK_TEAM_ID: ${SLACK_TEAM_ID:-}
 
   mcp-mealprep-everart:
     <<: *runtime
     ports: ["127.0.0.1:8090:8090"]
-    secrets: [gateway_api_key, everart_api_key]
     environment:
       <<: *auth
       MCP_SERVER_TYPE: everart
       MCP_PORT: 8090
       MCP_COMMAND_TYPE: npx
-      MCP_PACKAGE: '@modelcontextprotocol/server-everart'
-      EVERART_API_KEY_FILE: /run/secrets/everart_api_key
+      MCP_PACKAGE: "@modelcontextprotocol/server-everart"
+      EVERART_API_KEY: ${EVERART_API_KEY:-}
 
   mcp-mealprep-gmaps:
     <<: *runtime
     ports: ["127.0.0.1:8091:8091"]
-    secrets: [gateway_api_key, google_maps_api_key]
     environment:
       <<: *auth
       MCP_SERVER_TYPE: gmaps
       MCP_PORT: 8091
       MCP_COMMAND_TYPE: npx
-      MCP_PACKAGE: '@modelcontextprotocol/server-google-maps'
-      GOOGLE_MAPS_API_KEY_FILE: /run/secrets/google_maps_api_key
+      MCP_PACKAGE: "@modelcontextprotocol/server-google-maps"
+      GOOGLE_MAPS_API_KEY: ${GOOGLE_MAPS_API_KEY:-}
 
   mcp-mealprep-brave-search:
     <<: *runtime
     ports: ["127.0.0.1:8092:8092"]
-    secrets: [gateway_api_key, brave_api_key]
     environment:
       <<: *auth
       MCP_SERVER_TYPE: brave-search
       MCP_PORT: 8092
       MCP_COMMAND_TYPE: npx
-      MCP_PACKAGE: '@modelcontextprotocol/server-brave-search'
-      BRAVE_API_KEY_FILE: /run/secrets/brave_api_key
+      MCP_PACKAGE: "@modelcontextprotocol/server-brave-search"
+      BRAVE_API_KEY: ${BRAVE_API_KEY:-}
 
   mcp-mealprep-aws-kb-retrieval:
     <<: *runtime
@@ -161,6 +159,10 @@ services:
       MCP_PORT: 8093
       MCP_COMMAND_TYPE: uvx
       MCP_PACKAGE: mcp-server-aws-kb-retrieval
+      AWS_ACCESS_KEY_ID: ${AWS_ACCESS_KEY_ID:-}
+      AWS_SECRET_ACCESS_KEY: ${AWS_SECRET_ACCESS_KEY:-}
+      AWS_SESSION_TOKEN: ${AWS_SESSION_TOKEN:-}
+      AWS_REGION: ${AWS_REGION:-}
 
   # No Docker socket mount is supplied: granting daemon access is consequential.
   mcp-mealprep-docker:
@@ -173,8 +175,8 @@ services:
       MCP_COMMAND_TYPE: uvx
       MCP_PACKAGE: mcp-server-docker
 
-  # Read-only Baserow example (see examples/baserow/README.md). Own image,
-  # own secrets; does not share the gateway key or startup.sh contract.
+  # Read-only Baserow MCP (see examples/baserow/README.md).
+  # Set BASEROW_URL, BASEROW_TOKEN (read-only DB token), MCP_AUTH_TOKEN.
   mcp-mealprep-baserow:
     image: ${BASEROW_MCP_IMAGE:-ghcr.io/joshuarl/mcp-mealprep:baserow-main}
     pull_policy: always
@@ -187,12 +189,10 @@ services:
     tmpfs: [/tmp]
     environment:
       HOME: /tmp
+      BASEROW_URL: ${BASEROW_URL:-}
+      BASEROW_TOKEN: ${BASEROW_TOKEN:-}
+      MCP_AUTH_TOKEN: ${MCP_AUTH_TOKEN:-}
     ports: ["127.0.0.1:7317:7317"]
-    secrets:
-      - source: baserow_json
-        target: baserow.json
-      - source: mcp_bearer
-        target: mcp.json
     restart: unless-stopped
     healthcheck:
       test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:7317/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
@@ -200,24 +200,6 @@ services:
       timeout: 5s
       retries: 3
       start_period: 15s
-
-secrets:
-  gateway_api_key:
-    file: ${MEALPREP_SECRET_DIR:-./secrets}/gateway_api_key
-  baserow_json:
-    file: ${BASEROW_SECRETS_DIR:-${MEALPREP_SECRET_DIR:-./secrets}}/baserow.json
-  mcp_bearer:
-    file: ${BASEROW_SECRETS_DIR:-${MEALPREP_SECRET_DIR:-./secrets}}/mcp.json
-  supabase_access_token:
-    file: ${MEALPREP_SECRET_DIR:-./secrets}/supabase_access_token
-  slack_bot_token:
-    file: ${MEALPREP_SECRET_DIR:-./secrets}/slack_bot_token
-  everart_api_key:
-    file: ${MEALPREP_SECRET_DIR:-./secrets}/everart_api_key
-  google_maps_api_key:
-    file: ${MEALPREP_SECRET_DIR:-./secrets}/google_maps_api_key
-  brave_api_key:
-    file: ${MEALPREP_SECRET_DIR:-./secrets}/brave_api_key
 
 volumes:
   memory_data:

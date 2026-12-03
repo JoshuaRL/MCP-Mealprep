@@ -23,14 +23,14 @@ This example deploys from the published image. The `Dockerfile` lives in
 this repo so the GHCR workflow can rebuild the image — you never need it
 to deploy.
 
-```sh
-# 1. Write secrets (0600, owned by UID 1000) — see below
+**Env vars (simple):** set `BASEROW_URL`, `BASEROW_TOKEN` (read-only DB token), and `MCP_AUTH_TOKEN`.
 
-# 2. Pull + start (private bind)
-BASEROW_SECRETS_DIR=/path/to/secrets docker compose up -d
-# 3. Verify
-curl -s http://127.0.0.1:7317/health   # {"status":"ok",...}
+```sh
+BASEROW_URL=https://baserow.io BASEROW_TOKEN=... MCP_AUTH_TOKEN=... docker compose up -d
+curl -s http://127.0.0.1:7317/health
 ```
+
+**Secret files (secondary):** if your Docker setup/UI is picky about env vars, mount `baserow.json` and `mcp.json` as secrets (see below) and use the secret-file compose pattern.
 
 ## Secrets (create on the host, never in git)
 
