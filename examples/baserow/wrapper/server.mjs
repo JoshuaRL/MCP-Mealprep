@@ -171,11 +171,27 @@ function sanitizedClient(underlying) {
   return safeClient;
 }
 
-const baseConfig = privateJsonFile(BASEROW_FILE);
-const mcpConfig = privateJsonFile(MCP_FILE);
-const rawToken = requireString(baseConfig?.token, 'Baserow token');
-const baserowUrl = requireBaserowUrl(baseConfig?.url);
-const mcpAuthToken = requireString(mcpConfig?.token, 'MCP bearer token');
+function readConfig() {
+  const envToken = process.env.BASEROW_TOKEN;
+  const envUrl = process.env.BASEROW_URL;
+  const envMcp = process.env.MCP_AUTH_TOKEN || process.env.MCP_TOKEN;
+  if (envToken || envUrl || envMcp) {
+    return {
+      rawToken: requireString(envToken, 'Baserow token'),
+      baserowUrl: requireBaserowUrl(envUrl),
+      mcpAuthToken: requireString(envMcp, 'MCP bearer token'),
+    };
+  }
+  const baseConfig = privateJsonFile(BASEROW_FILE);
+  const mcpConfig = privateJsonFile(MCP_FILE);
+  return {
+    rawToken: requireString(baseConfig?.token, 'Baserow token'),
+    baserowUrl: requireBaserowUrl(baseConfig?.url),
+    mcpAuthToken: requireString(mcpConfig?.token, 'MCP bearer token'),
+  };
+}
+
+const { rawToken, baserowUrl, mcpAuthToken } = readConfig();
 
 const underlyingClient = new BaserowClient(baserowUrl, rawToken, 15_000, makeBoundedFetch(baserowUrl), 0);
 const safeReadClient = sanitizedClient(underlyingClient);

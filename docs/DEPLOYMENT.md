@@ -1,9 +1,18 @@
-# Local hardening and deployment boundaries
+# Deployment boundaries
 
-These are local source changes, **not an updated GHCR release**. The Compose file
-uses `build: .`, `pull_policy: build` and `mealprep:local-hardened`, never the old
-published `:main`. Use a current Docker Compose plugin supporting that pull policy.
-Do not substitute the old image: it does not implement this security contract.
+## Env-var primary
+
+The main `docker-compose.yml` is pull-only and uses env vars (no Docker secret files, no custom networks). Set `GATEWAY_API_KEY` before real use (the compose includes a placeholder default for easy import; it is not a real secret). Only start services you have configured; provider-key services will fail until their env vars are set.
+
+Minimal profile: `docker-compose.minimal.yml` (everything, fetch, sequential-thinking).
+
+Secondary method: `docker-compose.secrets.yml` uses Docker secret files and `.env`/`MEALPREP_SECRET_DIR`. Use it if your Docker setup or management UI is picky about env-var/compose features. See `.env.example`.
+
+## Local hardening and deployment boundaries
+
+The published GHCR images (`ghcr.io/joshuarl/mcp-mealprep:main`, `:baserow-main`)
+are built from this repo. For local development, override `MEALPREP_IMAGE` with a
+locally built tag. Use a current Docker Compose plugin.
 
 ## Start only a reviewed service
 

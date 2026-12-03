@@ -4,33 +4,22 @@ Where you take a bunch of containers, put little MCP snacks in them, and keep 'e
 This project packages MCP server launch recipes with Supergateway and Docker Compose
 for self-hosted AI tooling, with an optional separately authenticated mcpo bridge.
 
-## Pull & go (recommended for deployments like Cosmos Cloud)
+## Pull & go
 
-No clones, no builds, no host toolchains — the images are published to GHCR
-from this repo's `main` branch on every merge.
+No clones, no builds, no host toolchains — images are published to GHCR from this repo's `main` branch.
+
+**Primary (env vars, simplest):** use `docker-compose.yml` (full) or `docker-compose.minimal.yml` (everything, fetch, sequential-thinking). Set `GATEWAY_API_KEY` before real use; start only services you need.
 
 ```sh
-cp .env.example .env          # defaults point at example secrets
-docker compose pull           # all images from ghcr.io (nothing else to download)
-docker compose up -d          # everything starts; everything is loopback-only
+# minimal example
+GATEWAY_API_KEY="$(openssl rand -hex 32)" docker compose -f docker-compose.minimal.yml up -d
 ```
 
-Then adjust to taste and restart:
-- The example secrets at `examples/run/secrets/` are **obvious dummies**
-  (see the README there; gateway key / mcp bearer / Baserow token must be
-  replaced with real ones before real use).
-- Override images, secret dirs, or the SearXNG URL in `.env`
-  (`MEALPREP_IMAGE`, `BASEROW_MCP_IMAGE`, `MEALPREP_SECRET_DIR`,
-  `BASEROW_SECRETS_DIR`, `SEARXNG_INSTANCE_URL`), then
-  `docker compose up -d` again — no re-download of anything you didn't change.
-- One unavoidable third-party pull remains: SearXNG itself
-  (`searxng/searxng`) if you run the `examples/searxng` overlay; everything
-  else comes from this repo's GHCR images. No Firecrawl anywhere.
+Verify: gateway ports (e.g. `8081` everything, `8082` fetch, `8084` sequential-thinking) return 401 without the key and 400/normal MCP behavior with it.
 
-Verify: `curl -s http://127.0.0.1:7317/health` for Baserow; the gateway
-ports (`8081` everything, `8082` fetch, `8086` memory) answer 401 without
-their key and work with it. Register the MCP URLs + bearer in Open WebUI
-(see `examples/openwebui/README.md`).
+**Secondary (env-file + Docker secrets):** if your Docker setup or management UI is picky about env-var/compose features, use `docker-compose.secrets.yml` with `.env.example` and secret files under `MEALPREP_SECRET_DIR`. See `examples/run/secrets/README.md`.
+
+For Baserow, set `BASEROW_URL`, `BASEROW_TOKEN` (read-only DB token), and `MCP_AUTH_TOKEN`. Register MCP URLs + bearer in Open WebUI (see `examples/openwebui/README.md`).
 
 ### Current source (unreleased repairs)
 Rebuilt around [supergateway](https://github.com/supercorp-ai/supergateway), with an optional [mcpo](https://github.com/open-webui/mcpo) OpenAPI bridge.

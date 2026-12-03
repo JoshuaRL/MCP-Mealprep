@@ -275,7 +275,7 @@ class ComposeTests(unittest.TestCase):
         self.assertEqual(service["user"], "1000:1000")
         self.assertEqual(service["ports"][0]["host_ip"], "127.0.0.1")
         self.assertEqual(service["ports"][0]["target"], 8000)
-        self.assertNotEqual(service["environment"]["MCPO_API_KEY_FILE"], service["environment"]["MCP_API_KEY_FILE"])
+        self.assertNotEqual(service["environment"].get("MCPO_API_KEY", ""), service["environment"].get("GATEWAY_API_KEY", ""))
         self.assertEqual(service["environment"]["MCPO_UPSTREAM_URL"], "http://mcp-mealprep-everything:8081/mcp")
         self.assertEqual(service["depends_on"]["mcp-mealprep-everything"]["condition"], "service_healthy")
 
@@ -308,7 +308,7 @@ class ComposeTests(unittest.TestCase):
 
     def test_supabase_uses_the_cli_credential_and_project_options(self):
         env = self.services["mcp-mealprep-supabase"]["environment"]
-        self.assertIn("SUPABASE_ACCESS_TOKEN_FILE", env)
+        self.assertIn("SUPABASE_ACCESS_TOKEN", env)
         self.assertIn("--read-only", env.get("MCP_ARGS", ""))
         self.assertIn("--project-ref", env.get("MCP_ARGS", ""))
         self.assertNotIn("MCP_SUPABASE_DB_PASSWORD", env)
@@ -321,7 +321,6 @@ class ComposeTests(unittest.TestCase):
             self.assertIn("ghcr.io/joshuarl/mcp-mealprep", service["image"])
             self.assertEqual(service["pull_policy"], "always")
             self.assertNotIn("build", service)
-            self.assertTrue(service["secrets"])
             for port in service["ports"]:
                 self.assertEqual(port["host_ip"], "127.0.0.1")
             if name == "mcp-mealprep-baserow":
@@ -329,7 +328,8 @@ class ComposeTests(unittest.TestCase):
                 self.assertNotIn("MCP_API_KEY_FILE", service.get("environment", {}))
                 self.assertFalse(service.get("command"))
                 continue
-            self.assertTrue(service["environment"]["MCP_API_KEY_FILE"].startswith("/run/secrets/"))
+            # Cosmos-native primary: env var key; startup.sh also supports file fallback.
+            self.assertIn("GATEWAY_API_KEY", service["environment"])
         memory = self.services["mcp-mealprep-memory"]
         self.assertEqual(memory["environment"]["MEMORY_FILE_PATH"], "/data/memory/memory.jsonl")
         self.assertTrue(any(v["type"] == "volume" and v["target"] == "/data/memory" for v in memory["volumes"]))

@@ -7,22 +7,29 @@ import sys
 from urllib.parse import urlsplit
 
 
-def key_file(name):
+def key_file(name, env_fallbacks=()):
     path = os.environ.get(name, "")
     try:
-        if not path or not Path(path).is_file():
-            raise ValueError()
-        value = Path(path).read_text(encoding="ascii").rstrip("\n")
+        if path and Path(path).is_file():
+            value = Path(path).read_text(encoding="ascii").rstrip("\n")
+        else:
+            value = ""
+            for env_name in env_fallbacks:
+                value = os.environ.get(env_name, "")
+                if value:
+                    break
+            if not value:
+                raise ValueError()
         if not re.fullmatch(r"[!-~]{16,}", value):
             raise ValueError()
     except (OSError, ValueError, UnicodeError):
-        raise ValueError(name + " must name a readable file with one ASCII key of at least 16 characters.") from None
+        raise ValueError(name + " must be a readable key file or set one of: " + ", ".join(env_fallbacks or (name,))) from None
     return value
 
 
 def settings():
-    inbound = key_file("MCPO_API_KEY_FILE")
-    upstream = key_file("MCP_API_KEY_FILE")
+    inbound = key_file("MCPO_API_KEY_FILE", env_fallbacks=("MCPO_API_KEY",))
+    upstream = key_file("MCP_API_KEY_FILE", env_fallbacks=("GATEWAY_API_KEY", "MCP_API_KEY"))
     if inbound == upstream:
         raise ValueError("Bridge and gateway require distinct keys.")
     port = os.environ.get("MCPO_PORT", "8000")
